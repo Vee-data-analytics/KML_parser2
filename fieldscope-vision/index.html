@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoKML Analytics - KML File Management & Visualization</title>
+        <link rel="icon" type="image/png" href="../placemark.png">
+    <meta name="description"
+        content="Enterprise geospatial analytics platform for KML file management, coverage visualization, duplicate detection, and field activity monitoring.">
+    <meta name="author" content="GeoKML Analytics">
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="index.css">
+</head>
+
+<body>
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <div class="sidebar-logo-icon">
+                    <i class="bi bi-map"></i>
+                </div>
+                <div class="sidebar-logo-text">
+                    <h1>GeoKML</h1>
+                    <p>Analytics</p>
+                </div>
+            </div>
+            <button id="sidebar-toggle" class="btn btn-sm btn-outline-light">
+                <i class="bi bi-list"></i>
+            </button>
+        </div>
+
+        <nav class="sidebar-nav">
+            <div class="nav-item active" data-tab="dashboard">
+                <i class="bi bi-bar-chart"></i>
+                <span class="nav-item-text">Dashboard</span>
+            </div>
+            <div class="nav-item" data-tab="map">
+                <i class="bi bi-map"></i>
+                <span class="nav-item-text">Map View</span>
+            </div>
+            <div class="nav-item" data-tab="upload">
+                <i class="bi bi-upload"></i>
+                <span class="nav-item-text">Upload KML</span>
+            </div>
+            <div class="nav-item" data-tab="layers">
+                <i class="bi bi-layers"></i>
+                <span class="nav-item-text">Layers</span>
+            </div>
+            <div class="nav-item" data-tab="duplicates">
+                <i class="bi bi-exclamation-triangle"></i>
+                <span class="nav-item-text">Duplicates</span>
+            </div>
+            <div class="nav-item" data-tab="reports">
+                <i class="bi bi-file-earmark-text"></i>
+                <span class="nav-item-text">Reports</span>
+            </div>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="nav-item">
+                <i class="bi bi-gear"></i>
+                <span class="nav-item-text">Settings</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main id="main-content" class="main-content">
+        <!-- Header -->
+        <header class="header">
+            <h1 id="page-title">Analytics Dashboard</h1>
+            <p id="page-description">Monitor field activities and coverage across all projects</p>
+        </header>
+
+        <!-- Dashboard View -->
+        <div id="dashboard-view" class="dashboard-view active">
+            <div class="row mb-4">
+                <div class="col-md-3 col-6 mb-3">
+                    <div class="stat-card">
+                        <div class="stat-icon stat-icon-primary">
+                            <i class="bi bi-layers fs-4"></i>
+                        </div>
+                        <div class="stat-title">Total Features</div>
+                        <div class="stat-value" id="total-features">0</div>
+                        <div class="stat-change change-positive">+12 this week</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6 mb-3">
+                    <div class="stat-card">
+                        <div class="stat-icon stat-icon-success">
+                            <i class="bi bi-map fs-4"></i>
+                        </div>
+                        <div class="stat-title">Active Projects</div>
+                        <div class="stat-value" id="active-projects">0</div>
+                        <div class="stat-change change-neutral">All on track</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6 mb-3">
+                    <div class="stat-card">
+                        <div class="stat-icon stat-icon-warning">
+                            <i class="bi bi-exclamation-triangle fs-4"></i>
+                        </div>
+                        <div class="stat-title">Pending Duplicates</div>
+                        <div class="stat-value" id="pending-duplicates">0</div>
+                        <div class="stat-change change-negative">Requires review</div>
+                    </div>
+                </div>
+                <div class="col-md-3 col-6 mb-3">
+                    <div class="stat-card">
+                        <div class="stat-icon stat-icon-muted">
+                            <i class="bi bi-people fs-4"></i>
+                        </div>
+                        <div class="stat-title">Field Coordinators</div>
+                        <div class="stat-value" id="field-coordinators">0</div>
+                        <div class="stat-change change-positive">+2 this month</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-lg-8 mb-4">
+                    <div class="map-container mb-4">
+                        <div id="map-dashboard" style="width: 100%; height: 100%;"></div>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div id="layer-toggles" class="glass-panel p-4 mb-4"></div>
+                    <div id="filter-panel" class="glass-panel p-4 mb-4"></div>
+                    <div id="duplicates-list" class="glass-panel p-4 mb-4"></div>
+                    <div id="recent-uploads" class="glass-panel p-4"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Map View -->
+        <div id="map-view" class="map-view">
+            <div class="row">
+                <div class="col-lg-9 mb-4">
+                    <div class="map-container">
+                        <div id="map-full" style="width: 100%; height: 100%;"></div>
+                    </div>
+                </div>
+                <div class="col-lg-3">
+                    <div id="layer-toggle-full" class="glass-panel p-4 mb-4"></div>
+                    <div id="filter-panel-full" class="glass-panel p-4"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Upload View -->
+        <div id="upload-view" class="upload-view">
+            <div class="row">
+                <div class="col-lg-6 mb-4">
+                    <div id="upload-panel" class="glass-panel p-4">
+                        <h3 class="text-lg font-semibold mb-3">Upload New KML</h3>
+                        <div id="upload-drop-area" class="upload-area mb-4" style="cursor: pointer; position: relative;">
+                            <i class="bi bi-cloud-arrow-up fs-1 text-primary mb-3"></i>
+                            <h5>Drag & Drop KML/KMZ</h5>
+                            <p class="text-muted">Or click to browse your files</p>
+                            <input type="file" id="file-input" hidden accept=".kml,.kmz">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Project Name</label>
+                            <input type="text" id="upload-project" class="form-control"
+                                placeholder="Enter project name">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Uploaded By</label>
+                            <input type="text" id="upload-uploader" class="form-control"
+                                placeholder="Enter your name">
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label small fw-bold">Region (Optional)</label>
+                            <input type="text" id="upload-region" class="form-control"
+                                placeholder="Enter geographic region">
+                        </div>
+                        <button id="upload-btn" class="btn btn-primary w-100 py-2" onclick="handleUpload()">
+                            <i class="bi bi-upload me-2"></i>Upload & Process
+                        </button>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div id="recent-uploads-upload" class="glass-panel p-4"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Layers View -->
+        <div id="layers-view" class="layers-view">
+            <div class="row">
+                <div class="col-lg-8 mb-4">
+                    <div class="map-container">
+                        <div id="map-layers" style="width: 100%; height: 100%;"></div>
+                    </div>
+                </div>
+                <div class="col-lg-4">
+                    <div id="layer-toggle-layers" class="glass-panel p-4"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Duplicates View -->
+        <div id="duplicates-view" class="duplicates-view">
+            <div class="row">
+                <div class="col-lg-6 mb-4">
+                    <div class="map-container">
+                        <div id="map-duplicates" style="width: 100%; height: 100%;"></div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="glass-panel p-4 mb-4">
+                        <h3 class="text-lg font-semibold mb-4">
+                            <i class="bi bi-exclamation-triangle text-warning me-2"></i>
+                            Duplicate Detection Summary
+                        </h3>
+                        <div class="row mb-4">
+                            <div class="col-4 text-center p-3 bg-light rounded">
+                                <p class="text-2xl font-bold text-warning" id="pending-count">0</p>
+                                <p class="text-xs text-muted">Pending Review</p>
+                            </div>
+                            <div class="col-4 text-center p-3 bg-light rounded">
+                                <p class="text-2xl font-bold text-success" id="reviewed-count">0</p>
+                                <p class="text-xs text-muted">Reviewed</p>
+                            </div>
+                            <div class="col-4 text-center p-3 bg-light rounded">
+                                <p class="text-2xl font-bold text-muted" id="dismissed-count">0</p>
+                                <p class="text-xs text-muted">Dismissed</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="duplicates-list-full" class="glass-panel p-4"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reports View -->
+        <div id="reports-view" class="reports-view">
+            <div class="glass-panel p-5 text-center">
+                <i class="bi bi-bar-chart-line fs-1 text-primary mb-4"></i>
+                <h3 class="text-xl font-semibold mb-2">Reports & Export</h3>
+                <p class="text-muted mb-4">
+                    Generate comprehensive reports on field coverage, participant activity, and duplicate
+                    detections.
+                </p>
+                <div class="d-flex justify-content-center gap-3">
+                    <button id="generate-report-btn" class="btn btn-primary px-4">
+                        <i class="bi bi-file-earmark-pdf me-2"></i>
+                        Generate Coverage Report
+                    </button>
+                    <button id="export-data-btn" class="btn btn-secondary px-4">
+                        <i class="bi bi-download me-2"></i>
+                        Export All Data
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Leaflet Heatmap Plugin -->
+    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <script src="app.js"></script>
+</body>
+
+</html>

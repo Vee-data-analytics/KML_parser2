@@ -1,0 +1,60 @@
+:root {
+    --caribbean-current: #2f6f7a;
+    --lime-green: #a2cc39;
+    --salmon: #ef8070;
+}
+
+.dashboard-card {
+  box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+  border-radius: 0.5rem;
+}
+
+.kpi-card span.fs-1 {
+  line-height: 1;
+}
+
+/* Apply AVO colors to primary elements */
+.text-primary {
+    color: var(--caribbean-current) !important;
+}
+
+.btn-primary {
+    background-color: var(--caribbean-current) !important;
+    border-color: var(--caribbean-current) !important;
+}
+
+.btn-primary:hover {
+    background-color: #245a63 !important;
+    border-color: #245a63 !important;
+}
+
+.btn-success {
+    background-color: var(--lime-green) !important;
+    border-color: var(--lime-green) !important;
+}
+
+.btn-success:hover {
+    background-color: #8fb532 !important;
+    border-color: #8fb532 !important;
+}
+
+.card-header {
+    background-color: var(--caribbean-current) !important;
+    color: white !important;
+    border-bottom: none !important;
+}
+
+.nav-tabs .nav-link.active {
+    background-color: var(--caribbean-current) !important;
+    border-color: var(--caribbean-current) !important;
+    color: white !important;
+}
+
+.nav-tabs .nav-link {
+    color: var(--caribbean-current) !important;
+}
+
+.nav-tabs .nav-link:hover {
+    color: var(--lime-green) !important;
+}
+

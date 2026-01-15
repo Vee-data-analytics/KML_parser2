@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+<Document>
+  <name>Test KML File</name>
+  <description>A test KML file for upload functionality</description>
+  <Placemark>
+    <name>Test Area 1</name>
+    <description>A test polygon area</description>
+    <Polygon>
+      <outerBoundaryIs>
+        <LinearRing>
+          <coordinates>
+            -122.0,37.0,0 -122.0,37.1,0 -122.1,37.1,0 -122.1,37.0,0 -122.0,37.0,0
+          </coordinates>
+        </LinearRing>
+      </outerBoundaryIs>
+    </Polygon>
+  </Placemark>
+  <Placemark>
+    <name>Test Point 1</name>
+    <description>A test point</description>
+    <Point>
+      <coordinates>-122.05,37.05,0</coordinates>
+    </Point>
+  </Placemark>
+</Document>
+</kml>

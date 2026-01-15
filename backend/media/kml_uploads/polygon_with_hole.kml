@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>Polygon with Hole</name>
+    <Placemark>
+      <name>Donut Polygon</name>
+      <Style>
+        <PolyStyle>
+          <color>7d00ff00</color>
+        </PolyStyle>
+      </Style>
+      <Polygon>
+        <outerBoundaryIs>
+          <LinearRing>
+            <coordinates>
+              -122.09,37.42,0
+              -122.09,37.43,0
+              -122.07,37.43,0
+              -122.07,37.42,0
+              -122.09,37.42,0
+            </coordinates>
+          </LinearRing>
+        </outerBoundaryIs>
+        <innerBoundaryIs>
+          <LinearRing>
+            <coordinates>
+              -122.085,37.423,0
+              -122.085,37.427,0
+              -122.075,37.427,0
+              -122.075,37.423,0
+              -122.085,37.423,0
+            </coordinates>
+          </LinearRing>
+        </innerBoundaryIs>
+      </Polygon>
+    </Placemark>
+  </Document>
+</kml>

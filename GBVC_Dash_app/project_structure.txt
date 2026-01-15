@@ -1,0 +1,2773 @@
+Directory Structure for Plotly Dash Charcoal Analytics App
+Here's the recommended directory structure for your finished application:
+dash-charcoal-analytics/
+│
+├── app.py                          # Main application entry point
+├── requirements.txt                # Python dependencies
+├── README.md                       # Setup and usage instructions
+├── .env.example                    # Environment variables template
+├── .env                           # Actual environment variables (git-ignored)
+├── .gitignore                     # Git ignore file
+│
+├── config/
+│   ├── __init__.py
+│   └── settings.py                # App configuration (cache, refresh intervals, etc.)
+│
+├── data/
+│   ├── __init__.py
+│   ├── data_to_transfer.xlsx      # Sample/local data file
+│   ├── loader.py                  # Google Sheets API & local file loading
+│   └── cache_manager.py           # Cache implementation (Redis/in-memory)
+│
+├── utils/
+│   ├── __init__.py
+│   ├── validation.py              # Data validation rules
+│   ├── processing.py              # Data transformation & cleaning
+│   ├── calculations.py            # KPI calculations & aggregations
+│   └── export.py                  # CSV/Excel export utilities
+│
+├── components/
+│   ├── __init__.py
+│   ├── layout.py                  # Main dashboard layout structure
+│   ├── kpi_cards.py              # KPI card components
+│   ├── filters.py                # Filter panel components
+│   ├── graphs/
+│   │   ├── __init__.py
+│   │   ├── time_series.py        # Time series charts
+│   │   ├── bar_charts.py         # Bar chart components
+│   │   ├── pie_charts.py         # Pie chart components
+│   │   └── maps.py               # Optional: Geographic visualizations
+│   └── tables.py                 # Data table components
+│
+├── callbacks/
+│   ├── __init__.py
+│   ├── filter_callbacks.py       # Filter interaction callbacks
+│   ├── data_callbacks.py         # Data refresh & loading callbacks
+│   ├── graph_callbacks.py        # Graph update callbacks
+│   └── export_callbacks.py       # Export functionality callbacks
+│
+├── assets/
+│   ├── custom.css                # Custom styling
+│   ├── typography.css            # Font and text styling
+│   └── images/
+│       └── logo.png              # Optional app logo
+│
+├── credentials/
+│   ├── .gitkeep                  # Keep folder in git
+│   └── google_sheets_credentials.json  # Google Sheets API credentials (git-ignored)
+│
+└── tests/
+    ├── __init__.py
+    ├── test_data_loader.py       # Test data loading functions
+    ├── test_validation.py        # Test validation rules
+    ├── test_processing.py        # Test data processing
+    ├── fixtures/
+    │   └── sample_data.csv       # Test data (50 rows)
+    └── test_app.py               # Integration tests
+Key Files Breakdown
+Root Level
+
+app.py: Main entry point - initializes Dash app, registers callbacks, runs server
+requirements.txt: All Python packages needed
+README.md: Complete setup guide, API instructions, usage examples
+.env.example: Template showing required environment variables
+.gitignore: Excludes .env, credentials, cache files, __pycache__
+
+config/
+
+settings.py: Centralized configuration (cache timeout, refresh interval, Google Sheet ID, etc.)
+
+data/
+
+loader.py: Functions to load from Google Sheets API or local Excel
+cache_manager.py: Implements caching logic (Flask-Caching or Redis)
+
+utils/
+
+validation.py: Rules for date parsing, numeric conversion, text normalization
+processing.py: Data cleaning, column mapping, unit standardization
+calculations.py: Compute KPIs (total revenue, production totals, etc.)
+export.py: Generate CSV/Excel downloads
+
+components/
+
+layout.py: Overall app structure (header, filters, tabs, footer)
+kpi_cards.py: Reusable KPI card components
+filters.py: Date pickers, dropdowns, search boxes
+graphs/: Separate modules for each chart type
+tables.py: Interactive DataTable with export buttons
+
+callbacks/
+
+Organized by functionality to keep code modular
+Each file handles related callbacks (e.g., all filter updates together)
+
+assets/
+
+Dash automatically serves files from this folder
+CSS for custom theming
+Images/logos
+
+credentials/
+
+google_sheets_credentials.json: Service account JSON (never commit!)
+
+tests/
+
+Unit tests for each module
+Sample data for testing
+Integration tests for the full app
+
+File Size Estimates
+Total: ~50-100 files
+Lines of code: ~3,000-5,000
+Main files:
+  - app.py: ~150-200 lines
+  - loader.py: ~200-300 lines
+  - layout.py: ~300-400 lines
+  - callbacks/: ~800-1,200 lines total
+  - components/: ~600-1,000 lines total
+This structure keeps your code organized, testable, and scalable as requirements grow!
+
+
+ Plotly Dash charcoal analytics app. This is comprehensive, so I'll organize them by directory.
+Root Level Files
+1. app.py
+python"""
+Main Dash Application Entry Point
+Charcoal & Agricultural Production Analytics Dashboard
+"""
+
+import dash
+from dash import html
+import logging
+from config.settings import Settings
+from components.layout import create_layout
+from callbacks import register_callbacks
+from data.cache_manager import init_cache
+
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+)
+logger = logging.getLogger(__name__)
+
+# Initialize Dash app
+app = dash.Dash(
+    __name__,
+    title="Charcoal Analytics Dashboard",
+    update_title="Loading...",
+    suppress_callback_exceptions=True,
+    meta_tags=[
+        {"name": "viewport", "content": "width=device-width, initial-scale=1"}
+    ]
+)
+
+# Initialize cache
+cache = init_cache(app)
+
+# Set app layout
+app.layout = create_layout()
+
+# Register all callbacks
+register_callbacks(app, cache)
+
+# Expose server for deployment
+server = app.server
+
+if __name__ == '__main__':
+    logger.info("Starting Charcoal Analytics Dashboard...")
+    logger.info(f"Debug mode: {Settings.DEBUG}")
+    app.run_server(
+        debug=Settings.DEBUG,
+        host=Settings.HOST,
+        port=Settings.PORT
+    )
+2. requirements.txt
+txtdash==2.14.2
+dash-bootstrap-components==1.5.0
+plotly==5.18.0
+pandas==2.1.4
+numpy==1.26.2
+openpyxl==3.1.2
+python-dotenv==1.0.0
+google-auth==2.25.2
+google-auth-oauthlib==1.2.0
+google-auth-httplib2==0.2.0
+gspread==5.12.3
+gspread-dataframe==3.3.1
+flask-caching==2.1.0
+redis==5.0.1
+gunicorn==21.2.0
+3. README.md
+markdown# Charcoal & Agricultural Production Analytics Dashboard
+
+A comprehensive Plotly Dash application for visualizing and analyzing charcoal production, agricultural activities, and sales data across multiple regions.
+
+## Features
+
+- 📊 **Interactive Dashboards**: Real-time KPIs, time series, and comparative analytics
+- 🔍 **Advanced Filtering**: Date ranges, product types, regions, and text search
+- 📈 **Multiple Visualizations**: Time series, bar charts, pie charts, and data tables
+- 💾 **Data Export**: Download filtered data as CSV
+- 🚀 **Performance**: Smart caching and lazy loading for large datasets
+- 🔄 **Auto-Refresh**: Configurable data refresh intervals
+
+## Quick Start
+
+### 1. Clone the Repository
+```bash
+git clone 
+cd dash-charcoal-analytics
+```
+
+### 2. Install Dependencies
+```bash
+pip install -r requirements.txt
+```
+
+### 3. Configure Environment
+
+Copy `.env.example` to `.env` and fill in your settings:
+```bash
+cp .env.example .env
+```
+
+Edit `.env`:
+```
+# Data Source
+DATA_SOURCE=local  # or 'google_sheets'
+EXCEL_FILE_PATH=data/data_to_transfer.xlsx
+
+# Google Sheets (if using)
+GOOGLE_SHEET_ID=your_sheet_id_here
+GOOGLE_CREDENTIALS_PATH=credentials/google_sheets_credentials.json
+
+# App Settings
+DEBUG=True
+HOST=0.0.0.0
+PORT=8050
+
+# Cache Settings
+CACHE_TYPE=SimpleCache  # or 'RedisCache'
+CACHE_DEFAULT_TIMEOUT=300
+REDIS_URL=redis://localhost:6379/0  # if using Redis
+```
+
+### 4. Google Sheets Setup (Optional)
+
+If using Google Sheets as your data source:
+
+1. **Create a Google Cloud Project**
+   - Go to [Google Cloud Console](https://console.cloud.google.com/)
+   - Create a new project
+
+2. **Enable Google Sheets API**
+   - Navigate to "APIs & Services" > "Library"
+   - Search for "Google Sheets API"
+   - Click "Enable"
+
+3. **Create Service Account**
+   - Go to "APIs & Services" > "Credentials"
+   - Click "Create Credentials" > "Service Account"
+   - Download the JSON key file
+   - Save it as `credentials/google_sheets_credentials.json`
+
+4. **Share Your Google Sheet**
+   - Open your Google Sheet
+   - Click "Share"
+   - Add the service account email (found in the JSON file)
+   - Give "Viewer" permissions
+
+### 5. Run the App
+```bash
+python app.py
+```
+
+Visit `http://localhost:8050` in your browser.
+
+## Data Structure
+
+The app expects data with the following columns:
+
+### Core Fields
+- `Datestart`: Date (YYYY-MM-DD format)
+- `Producer`: Producer name
+- `Province`: Region/Province
+
+### Production
+- `CharcoalproducedKgs`: Charcoal produced (kg)
+- `Hectaresclearedha`: Hectares cleared
+- `Kilnsburned`: Number of kilns burned
+
+### Sales
+- `CharcoalSaleskg`: Charcoal sales quantity (kg)
+- `CharcoalSalesR`: Charcoal revenue
+- `CharcoalPricekg`: Price per kg
+- `WoodSaleskg`: Firewood sales quantity (kg)
+- `WoodSalesR`: Firewood revenue
+- `TotalSalesR`: Total revenue
+
+### Other Production (Optional)
+- `PotatosProducedKgs`: Potato production
+- `AnimalFeedProducedKgs`: Animal feed production
+- `BiocharProduedKgs`: Biochar production
+
+See the [Data Dictionary](docs/data_dictionary.md) for complete field descriptions.
+
+## Project Structure
+```
+dash-charcoal-analytics/
+├── app.py                  # Main application entry point
+├── config/                 # Configuration settings
+├── data/                   # Data loading and caching
+├── utils/                  # Data processing utilities
+├── components/             # UI components
+├── callbacks/              # Dash callbacks
+├── assets/                 # CSS and static files
+└── tests/                  # Test suite
+```
+
+## Usage
+
+### Filtering Data
+
+1. **Date Range**: Use the date picker to select start and end dates
+2. **Product Type**: Choose Charcoal, Firewood, Crops, or Livestock
+3. **Region**: Filter by Province
+4. **Producer**: Select specific producers
+5. **Text Search**: Search across all text fields
+
+### Viewing Analytics
+
+- **Overview Tab**: Key metrics and KPIs
+- **Sales Tab**: Revenue analysis and trends
+- **Production Tab**: Production volumes and efficiency
+- **Land Use Tab**: Hectares cleared and restoration
+
+### Exporting Data
+
+1. Apply your desired filters
+2. Scroll to the data table
+3. Click "Export to CSV"
+
+## Performance Tips
+
+- **Use Date Filters**: Limit data to relevant time periods
+- **Enable Caching**: Use Redis for better performance with large datasets
+- **Refresh Interval**: Adjust auto-refresh based on your needs
+
+## Deployment
+
+### Using Gunicorn
+```bash
+gunicorn app:server -b 0.0.0.0:8050 --workers 4
+```
+
+### Using Docker
+```bash
+docker build -t charcoal-analytics .
+docker run -p 8050:8050 charcoal-analytics
+```
+
+### Environment Variables for Production
+```bash
+DEBUG=False
+CACHE_TYPE=RedisCache
+REDIS_URL=redis://your-redis-host:6379/0
+```
+
+## Troubleshooting
+
+### Google Sheets Connection Issues
+
+- Verify the service account email has access to the sheet
+- Check that the Google Sheets API is enabled
+- Ensure the credentials file path is correct
+
+### Performance Issues
+
+- Switch from SimpleCache to RedisCache
+- Reduce auto-refresh interval
+- Limit date ranges in filters
+
+### Data Validation Errors
+
+- Check that dates are in YYYY-MM-DD format
+- Ensure numeric fields contain valid numbers
+- Review the logs for specific validation failures
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Add tests
+5. Submit a pull request
+
+## License
+
+MIT License - See LICENSE file for details
+
+## Support
+
+For issues and questions:
+- GitHub Issues: [repository-url]/issues
+- Email: support@example.com
+4. .env.example
+bash# Data Source Configuration
+# Options: 'local' (Excel file) or 'google_sheets'
+DATA_SOURCE=local
+
+# Local Excel File
+EXCEL_FILE_PATH=data/data_to_transfer.xlsx
+
+# Google Sheets Configuration (if using Google Sheets)
+GOOGLE_SHEET_ID=your_google_sheet_id_here
+GOOGLE_CREDENTIALS_PATH=credentials/google_sheets_credentials.json
+
+# Sheet Names (comma-separated)
+SHEET_NAMES=Matatiele old cohort,limpopo,nw mp,Nedbank
+
+# App Configuration
+DEBUG=True
+HOST=0.0.0.0
+PORT=8050
+
+# Cache Configuration
+# Options: 'SimpleCache' (in-memory) or 'RedisCache' (production)
+CACHE_TYPE=SimpleCache
+CACHE_DEFAULT_TIMEOUT=300
+
+# Redis Configuration (if using RedisCache)
+REDIS_URL=redis://localhost:6379/0
+
+# Auto-Refresh Settings
+AUTO_REFRESH_ENABLED=True
+AUTO_REFRESH_INTERVAL=300000  # milliseconds (5 minutes)
+
+# Logging
+LOG_LEVEL=INFO
+```
+
+## 5. `.gitignore`
+```
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Environment
+.env
+.venv
+
+# Credentials
+credentials/*.json
+!credentials/.gitkeep
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Data
+data/*.xlsx
+data/*.csv
+!data/.gitkeep
+
+# Cache
+.cache/
+*.cache
+dump.rdb
+
+# Logs
+*.log
+logs/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Jupyter
+.ipynb_checkpoints/
+
+Config Files
+6. config/__init__.py
+python"""Configuration package for the Dash application."""
+
+from .settings import Settings
+
+__all__ = ['Settings']
+7. config/settings.py
+python"""
+Application Settings and Configuration
+Loads settings from environment variables with sensible defaults
+"""
+
+import os
+from dotenv import load_dotenv
+from pathlib import Path
+
+# Load environment variables
+load_dotenv()
+
+class Settings:
+    """Application configuration settings."""
+    
+    # Base paths
+    BASE_DIR = Path(__file__).parent.parent
+    DATA_DIR = BASE_DIR / 'data'
+    CREDENTIALS_DIR = BASE_DIR / 'credentials'
+    
+    # Data Source Configuration
+    DATA_SOURCE = os.getenv('DATA_SOURCE', 'local')  # 'local' or 'google_sheets'
+    EXCEL_FILE_PATH = os.getenv('EXCEL_FILE_PATH', str(DATA_DIR / 'data_to_transfer.xlsx'))
+    
+    # Google Sheets Configuration
+    GOOGLE_SHEET_ID = os.getenv('GOOGLE_SHEET_ID', '')
+    GOOGLE_CREDENTIALS_PATH = os.getenv(
+        'GOOGLE_CREDENTIALS_PATH',
+        str(CREDENTIALS_DIR / 'google_sheets_credentials.json')
+    )
+    
+    # Sheet Names
+    SHEET_NAMES = os.getenv('SHEET_NAMES', 'Matatiele old cohort,limpopo,nw mp,Nedbank').split(',')
+    
+    # App Configuration
+    DEBUG = os.getenv('DEBUG', 'True').lower() == 'true'
+    HOST = os.getenv('HOST', '0.0.0.0')
+    PORT = int(os.getenv('PORT', 8050))
+    
+    # Cache Configuration
+    CACHE_TYPE = os.getenv('CACHE_TYPE', 'SimpleCache')  # 'SimpleCache' or 'RedisCache'
+    CACHE_DEFAULT_TIMEOUT = int(os.getenv('CACHE_DEFAULT_TIMEOUT', 300))  # 5 minutes
+    REDIS_URL = os.getenv('REDIS_URL', 'redis://localhost:6379/0')
+    
+    # Auto-Refresh Settings
+    AUTO_REFRESH_ENABLED = os.getenv('AUTO_REFRESH_ENABLED', 'True').lower() == 'true'
+    AUTO_REFRESH_INTERVAL = int(os.getenv('AUTO_REFRESH_INTERVAL', 300000))  # 5 minutes in ms
+    
+    # Logging
+    LOG_LEVEL = os.getenv('LOG_LEVEL', 'INFO')
+    
+    # Data Validation
+    REQUIRED_COLUMNS = [
+        'Datestart',
+        'Producer',
+        'Province'
+    ]
+    
+    # Column Mappings
+    NUMERIC_COLUMNS = [
+        'Hectaresclearedha',
+        'Woodharvestedkgs',
+        'Totalwatersavedlitres',
+        'Noofkilnsavailable',
+        'Kilnsburned',
+        'CharcoalproducedKgs',
+        'PotatosProducedKgs',
+        'AnimalFeedProducedKgs',
+        'BiocharProduedKgs',
+        'CharcoalSaleskg',
+        'CharcoalSalesR',
+        'CharcoalPricekg',
+        'WoodSaleskg',
+        'WoodSalesR',
+        'WoodPricekg',
+        'AnimalFeedSalesKg',
+        'AnimalFeedSalesR',
+        'AnimalFeedPriceKg',
+        'PotatosSaleskg',
+        'PotatosSalesR',
+        'PotatosPricekg',
+        'BiocharSaleskg',
+        'BiocharSalesR',
+        'BiocharPricekg',
+        'TotalSalesR'
+    ]
+    
+    DATE_COLUMNS = ['Datestart']
+    
+    # UI Settings
+    THEME = 'bootstrap'
+    CARDS_PER_ROW = 4
+    
+    @classmethod
+    def validate(cls):
+        """Validate configuration settings."""
+        errors = []
+        
+        if cls.DATA_SOURCE == 'local':
+            if not Path(cls.EXCEL_FILE_PATH).exists():
+                errors.append(f"Excel file not found: {cls.EXCEL_FILE_PATH}")
+        
+        elif cls.DATA_SOURCE == 'google_sheets':
+            if not cls.GOOGLE_SHEET_ID:
+                errors.append("GOOGLE_SHEET_ID is required for Google Sheets data source")
+            if not Path(cls.GOOGLE_CREDENTIALS_PATH).exists():
+                errors.append(f"Google credentials file not found: {cls.GOOGLE_CREDENTIALS_PATH}")
+        
+        else:
+            errors.append(f"Invalid DATA_SOURCE: {cls.DATA_SOURCE}. Must be 'local' or 'google_sheets'")
+        
+        if errors:
+            raise ValueError(f"Configuration errors:\n" + "\n".join(f"  - {e}" for e in errors))
+        
+        return True
+
+Data Loading & Caching
+8. data/__init__.py
+python"""Data loading and caching package."""
+
+from .loader import DataLoader
+from .cache_manager import CacheManager, init_cache
+
+__all__ = ['DataLoader', 'CacheManager', 'init_cache']
+9. data/loader.py
+python"""
+Data Loader Module
+Handles loading data from Excel files and Google Sheets
+"""
+
+import pandas as pd
+import logging
+from pathlib import Path
+from typing import Dict, List, Optional
+import gspread
+from google.oauth2.service_account import Credentials
+from config.settings import Settings
+
+logger = logging.getLogger(__name__)
+
+
+class DataLoader:
+    """Load data from various sources."""
+    
+    def __init__(self):
+        self.source = Settings.DATA_SOURCE
+        
+    def load_data(self) -> pd.DataFrame:
+        """
+        Load data from configured source.
+        
+        Returns:
+            Combined DataFrame from all sheets
+        """
+        logger.info(f"Loading data from {self.source}")
+        
+        if self.source == 'local':
+            return self._load_from_excel()
+        elif self.source == 'google_sheets':
+            return self._load_from_google_sheets()
+        else:
+            raise ValueError(f"Invalid data source: {self.source}")
+    
+    def _load_from_excel(self) -> pd.DataFrame:
+        """Load data from local Excel file."""
+        file_path = Path(Settings.EXCEL_FILE_PATH)
+        
+        if not file_path.exists():
+            raise FileNotFoundError(f"Excel file not found: {file_path}")
+        
+        logger.info(f"Reading Excel file: {file_path}")
+        
+        dfs = []
+        for sheet_name in Settings.SHEET_NAMES:
+            try:
+                df = pd.read_excel(file_path, sheet_name=sheet_name.strip())
+                df['Source_Sheet'] = sheet_name.strip()
+                dfs.append(df)
+                logger.info(f"Loaded {len(df)} rows from sheet: {sheet_name}")
+            except Exception as e:
+                logger.warning(f"Could not load sheet '{sheet_name}': {e}")
+        
+        if not dfs:
+            raise ValueError("No data sheets could be loaded")
+        
+        combined_df = pd.concat(dfs, ignore_index=True)
+        logger.info(f"Combined {len(combined_df)} total rows from {len(dfs)} sheets")
+        
+        return combined_df
+    
+    def _load_from_google_sheets(self) -> pd.DataFrame:
+        """Load data from Google Sheets."""
+        logger.info(f"Connecting to Google Sheet: {Settings.GOOGLE_SHEET_ID}")
+        
+        # Set up credentials
+        scopes = [
+            'https://www.googleapis.com/auth/spreadsheets.readonly',
+            'https://www.googleapis.com/auth/drive.readonly'
+        ]
+        
+        credentials = Credentials.from_service_account_file(
+            Settings.GOOGLE_CREDENTIALS_PATH,
+            scopes=scopes
+        )
+        
+        client = gspread.authorize(credentials)
+        spreadsheet = client.open_by_key(Settings.GOOGLE_SHEET_ID)
+        
+        dfs = []
+        for sheet_name in Settings.SHEET_NAMES:
+            try:
+                worksheet = spreadsheet.worksheet(sheet_name.strip())
+                data = worksheet.get_all_records()
+                df = pd.DataFrame(data)
+                df['Source_Sheet'] = sheet_name.strip()
+                dfs.append(df)
+                logger.info(f"Loaded {len(df)} rows from sheet: {sheet_name}")
+            except Exception as e:
+                logger.warning(f"Could not load sheet '{sheet_name}': {e}")
+        
+        if not dfs:
+            raise ValueError("No data sheets could be loaded from Google Sheets")
+        
+        combined_df = pd.concat(dfs, ignore_index=True)
+        logger.info(f"Combined {len(combined_df)} total rows from {len(dfs)} sheets")
+        
+        return combined_df
+    
+    def get_sheet_names(self) -> List[str]:
+        """Get list of available sheet names."""
+        if self.source == 'local':
+            file_path = Path(Settings.EXCEL_FILE_PATH)
+            return pd.ExcelFile(file_path).sheet_names
+        elif self.source == 'google_sheets':
+            credentials = Credentials.from_service_account_file(
+                Settings.GOOGLE_CREDENTIALS_PATH,
+                scopes=['https://www.googleapis.com/auth/spreadsheets.readonly']
+            )
+            client = gspread.authorize(credentials)
+            spreadsheet = client.open_by_key(Settings.GOOGLE_SHEET_ID)
+            return [ws.title for ws in spreadsheet.worksheets()]
+        
+        return []
+
+
+def load_and_process_data() -> pd.DataFrame:
+    """
+    Load and initially process data.
+    This function is cached for performance.
+    """
+    from utils.validation import validate_data
+    from utils.processing import process_data
+    
+    loader = DataLoader()
+    raw_data = loader.load_data()
+    
+    # Validate and process
+    validated_data = validate_data(raw_data)
+    processed_data = process_data(validated_data)
+    
+    return processed_data
+10. data/cache_manager.py
+python"""
+Cache Manager Module
+Handles caching configuration and utilities
+"""
+
+import logging
+from flask_caching import Cache
+from config.settings import Settings
+
+logger = logging.getLogger(__name__)
+
+# Global cache instance
+cache = None
+
+
+class CacheManager:
+    """Manage application caching."""
+    
+    def __init__(self, app=None):
+        self.cache = None
+        if app:
+            self.init_app(app)
+    
+    def init_app(self, app):
+        """Initialize cache with Flask app."""
+        config = {
+            'CACHE_TYPE': Settings.CACHE_TYPE,
+            'CACHE_DEFAULT_TIMEOUT': Settings.CACHE_DEFAULT_TIMEOUT
+        }
+        
+        if Settings.CACHE_TYPE == 'RedisCache':
+            config['CACHE_REDIS_URL'] = Settings.REDIS_URL
+            logger.info(f"Initializing Redis cache: {Settings.REDIS_URL}")
+        else:
+            logger.info("Initializing SimpleCache (in-memory)")
+        
+        self.cache = Cache(app.server, config=config)
+        
+        return self.cache
+    
+    def clear(self):
+        """Clear all cached data."""
+        if self.cache:
+            self.cache.clear()
+            logger.info("Cache cleared")
+
+
+def init_cache(app):
+    """Initialize and return cache instance."""
+    global cache
+    manager = CacheManager(app)
+    cache = manager.cache
+    return cache
+
+
+def get_cache():
+    """Get the global cache instance."""
+    return cache
+
+I'll continue with the utility files in the next response. Would you like me to continue with all remaining files?RetryTo run code, enable code execution and file creation in Settings > Capabilities.MVyesOrchestrated comprehensive file structure for Dash application.The user wants me to continue providing all the remaining files for the Plotly Dash app. I'll continue with the utils, components, callbacks, assets, tests, and any other necessary files.Utility Files
+11. utils/__init__.py
+python"""Utility functions for data processing and validation."""
+
+from .validation import validate_data
+from .processing import process_data
+from .calculations import calculate_kpis, calculate_aggregates
+from .export import export_to_csv, export_to_excel
+
+__all__ = [
+    'validate_data',
+    'process_data',
+    'calculate_kpis',
+    'calculate_aggregates',
+    'export_to_csv',
+    'export_to_excel'
+]
+12. utils/validation.py
+python"""
+Data Validation Module
+Validates and cleans raw data according to business rules
+"""
+
+import pandas as pd
+import numpy as np
+import logging
+from datetime import datetime
+from config.settings import Settings
+
+logger = logging.getLogger(__name__)
+
+
+def validate_data(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Validate and clean raw data.
+    
+    Args:
+        df: Raw DataFrame
+        
+    Returns:
+        Validated DataFrame
+    """
+    logger.info(f"Validating {len(df)} rows of data")
+    
+    # Create a copy to avoid modifying original
+    df = df.copy()
+    
+    # Store original row count
+    original_count = len(df)
+    
+    # Validate dates
+    df = _validate_dates(df)
+    
+    # Validate numeric columns
+    df = _validate_numeric_columns(df)
+    
+    # Validate text columns
+    df = _validate_text_columns(df)
+    
+    # Check for required columns
+    _check_required_columns(df)
+    
+    # Remove completely empty rows
+    df = df.dropna(how='all')
+    
+    # Log validation results
+    final_count = len(df)
+    removed_count = original_count - final_count
+    
+    if removed_count > 0:
+        logger.warning(f"Removed {removed_count} invalid rows during validation")
+    
+    logger.info(f"Validation complete. {final_count} valid rows")
+    
+    return df
+
+
+def _validate_dates(df: pd.DataFrame) -> pd.DataFrame:
+    """Validate and parse date columns."""
+    for col in Settings.DATE_COLUMNS:
+        if col in df.columns:
+            logger.info(f"Validating date column: {col}")
+            
+            # Convert to datetime
+            df[col] = pd.to_datetime(df[col], errors='coerce')
+            
+            # Log invalid dates
+            invalid_dates = df[col].isna().sum()
+            if invalid_dates > 0:
+                logger.warning(f"{invalid_dates} invalid dates in column {col}")
+            
+            # Remove rows with invalid dates
+            df = df[df[col].notna()]
+    
+    return df
+
+
+def _validate_numeric_columns(df: pd.DataFrame) -> pd.DataFrame:
+    """Validate and convert numeric columns."""
+    for col in Settings.NUMERIC_COLUMNS:
+        if col in df.columns:
+            # Convert to numeric, replacing errors with NaN
+            df[col] = pd.to_numeric(df[col], errors='coerce')
+            
+            # Replace NaN with 0
+            df[col] = df[col].fillna(0)
+            
+            # Ensure non-negative for certain columns
+            if 'kg' in col.lower() or 'sales' in col.lower() or 'hectares' in col.lower():
+                df[col] = df[col].clip(lower=0)
+    
+    return df
+
+
+def _validate_text_columns(df: pd.DataFrame) -> pd.DataFrame:
+    """Validate and normalize text columns."""
+    text_columns = ['Producer', 'Province', 'CharcoalClient', 'WoodClient']
+    
+    for col in text_columns:
+        if col in df.columns:
+            # Convert to string
+            df[col] = df[col].astype(str)
+            
+            # Replace 'nan' string with empty string
+            df[col] = df[col].replace('nan', '')
+            
+            # Strip whitespace
+            df[col] = df[col].str.strip()
+            
+            # Normalize case for provinces
+            if col == 'Province':
+                df[col] = df[col].str.title()
+    
+    return df
+
+
+def _check_required_columns(df: pd.DataFrame):
+    """Check that required columns exist."""
+    missing_columns = [col for col in Settings.REQUIRED_COLUMNS if col not in df.columns]
+    
+    if missing_columns:
+        raise ValueError(f"Missing required columns: {missing_columns}")
+
+
+def validate_date_range(start_date, end_date):
+    """
+    Validate date range inputs.
+    
+    Args:
+        start_date: Start date
+        end_date: End date
+        
+    Returns:
+        Tuple of (validated_start, validated_end)
+    """
+    if start_date and end_date:
+        if pd.to_datetime(start_date) > pd.to_datetime(end_date):
+            logger.warning("Start date is after end date, swapping")
+            return end_date, start_date
+    
+    return start_date, end_date
+
+
+def validate_numeric_input(value, default=0):
+    """
+    Validate numeric input.
+    
+    Args:
+        value: Input value
+        default: Default value if invalid
+        
+    Returns:
+        Valid numeric value
+    """
+    try:
+        return float(value) if value is not None else default
+    except (ValueError, TypeError):
+        logger.warning(f"Invalid numeric input: {value}, using default: {default}")
+        return default
+13. utils/processing.py
+python"""
+Data Processing Module
+Transforms and enriches validated data
+"""
+
+import pandas as pd
+import numpy as np
+import logging
+from datetime import datetime
+
+logger = logging.getLogger(__name__)
+
+
+def process_data(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Process and enrich validated data.
+    
+    Args:
+        df: Validated DataFrame
+        
+    Returns:
+        Processed DataFrame with additional calculated fields
+    """
+    logger.info("Processing data...")
+    
+    df = df.copy()
+    
+    # Add time-based features
+    df = _add_time_features(df)
+    
+    # Calculate derived metrics
+    df = _calculate_derived_metrics(df)
+    
+    # Add product categories
+    df = _add_product_categories(df)
+    
+    # Standardize units
+    df = _standardize_units(df)
+    
+    logger.info("Data processing complete")
+    
+    return df
+
+
+def _add_time_features(df: pd.DataFrame) -> pd.DataFrame:
+    """Add time-based features for analysis."""
+    if 'Datestart' in df.columns:
+        df['Year'] = df['Datestart'].dt.year
+        df['Month'] = df['Datestart'].dt.month
+        df['Quarter'] = df['Datestart'].dt.quarter
+        df['Week'] = df['Datestart'].dt.isocalendar().week
+        df['MonthName'] = df['Datestart'].dt.strftime('%B')
+        df['YearMonth'] = df['Datestart'].dt.strftime('%Y-%m')
+        df['Weekday'] = df['Datestart'].dt.day_name()
+    
+    return df
+
+
+def _calculate_derived_metrics(df: pd.DataFrame) -> pd.DataFrame:
+    """Calculate derived business metrics."""
+    
+    # Calculate average prices (handle division by zero)
+    if 'CharcoalSalesR' in df.columns and 'CharcoalSaleskg' in df.columns:
+        df['CharcoalAvgPrice'] = np.where(
+            df['CharcoalSaleskg'] > 0,
+            df['CharcoalSalesR'] / df['CharcoalSaleskg'],
+            0
+        )
+    
+    if 'WoodSalesR' in df.columns and 'WoodSaleskg' in df.columns:
+        df['WoodAvgPrice'] = np.where(
+            df['WoodSaleskg'] > 0,
+            df['WoodSalesR'] / df['WoodSaleskg'],
+            0
+        )
+    
+    # Calculate production efficiency
+    if 'CharcoalproducedKgs' in df.columns and 'Kilnsburned' in df.columns:
+        df['CharcoalPerKiln'] = np.where(
+            df['Kilnsburned'] > 0,
+            df['CharcoalproducedKgs'] / df['Kilnsburned'],
+            0
+        )
+    
+    # Calculate land use efficiency
+    if 'CharcoalproducedKgs' in df.columns and 'Hectaresclearedha' in df.columns:
+        df['CharcoalPerHectare'] = np.where(
+            df['Hectaresclearedha'] > 0,
+            df['CharcoalproducedKgs'] / df['Hectaresclearedha'],
+            0
+        )
+    
+    # Calculate total production value
+    production_revenue_cols = [
+        'CharcoalSalesR', 'WoodSalesR', 'AnimalFeedSalesR',
+        'PotatosSalesR', 'BiocharSalesR'
+    ]
+    
+    existing_cols = [col for col in production_revenue_cols if col in df.columns]
+    if existing_cols:
+        df['TotalProductionRevenue'] = df[existing_cols].sum(axis=1)
+    
+    return df
+
+
+def _add_product_categories(df: pd.DataFrame) -> pd.DataFrame:
+    """Add product category classifications."""
+    
+    # Primary product type based on highest revenue
+    revenue_columns = {
+        'Charcoal': 'CharcoalSalesR',
+        'Firewood': 'WoodSalesR',
+        'Animal Feed': 'AnimalFeedSalesR',
+        'Potatoes': 'PotatosSalesR',
+        'Biochar': 'BiocharSalesR'
+    }
+    
+    existing_revenue = {k: v for k, v in revenue_columns.items() if v in df.columns}
+    
+    if existing_revenue:
+        revenue_df = df[[col for col in existing_revenue.values()]]
+        df['PrimaryProduct'] = revenue_df.idxmax(axis=1).map(
+            {v: k for k, v in existing_revenue.items()}
+        )
+    
+    return df
+
+
+def _standardize_units(df: pd.DataFrame) -> pd.DataFrame:
+    """Ensure all units are standardized."""
+    
+    # Convert any imperial units to metric if present
+    # (This depends on your data specifics)
+    
+    # Round numeric columns to reasonable precision
+    numeric_cols = df.select_dtypes(include=[np.number]).columns
+    
+    for col in numeric_cols:
+        if 'kg' in col.lower() or 'hectares' in col.lower():
+            df[col] = df[col].round(2)
+        elif 'price' in col.lower() or 'sales' in col.lower():
+            df[col] = df[col].round(2)
+    
+    return df
+
+
+def filter_data(df: pd.DataFrame, filters: dict) -> pd.DataFrame:
+    """
+    Apply filters to DataFrame.
+    
+    Args:
+        df: DataFrame to filter
+        filters: Dictionary of filter criteria
+        
+    Returns:
+        Filtered DataFrame
+    """
+    filtered_df = df.copy()
+    
+    # Date range filter
+    if filters.get('start_date') and 'Datestart' in filtered_df.columns:
+        filtered_df = filtered_df[filtered_df['Datestart'] >= pd.to_datetime(filters['start_date'])]
+    
+    if filters.get('end_date') and 'Datestart' in filtered_df.columns:
+        filtered_df = filtered_df[filtered_df['Datestart'] <= pd.to_datetime(filters['end_date'])]
+    
+    # Province filter
+    if filters.get('provinces') and 'Province' in filtered_df.columns:
+        filtered_df = filtered_df[filtered_df['Province'].isin(filters['provinces'])]
+    
+    # Producer filter
+    if filters.get('producers') and 'Producer' in filtered_df.columns:
+        filtered_df = filtered_df[filtered_df['Producer'].isin(filters['producers'])]
+    
+    # Product type filter
+    if filters.get('product_type') and 'PrimaryProduct' in filtered_df.columns:
+        filtered_df = filtered_df[filtered_df['PrimaryProduct'] == filters['product_type']]
+    
+    # Text search
+    if filters.get('search_text'):
+        search_cols = ['Producer', 'Province', 'CharcoalClient', 'WoodClient', 'Comments']
+        existing_search_cols = [col for col in search_cols if col in filtered_df.columns]
+        
+        if existing_search_cols:
+            mask = filtered_df[existing_search_cols].astype(str).apply(
+                lambda x: x.str.contains(filters['search_text'], case=False, na=False)
+            ).any(axis=1)
+            filtered_df = filtered_df[mask]
+    
+    logger.info(f"Filtered data: {len(filtered_df)} rows (from {len(df)})")
+    
+    return filtered_df
+14. utils/calculations.py
+python"""
+Calculations Module
+Business logic for KPIs and aggregations
+"""
+
+import pandas as pd
+import numpy as np
+import logging
+
+logger = logging.getLogger(__name__)
+
+
+def calculate_kpis(df: pd.DataFrame) -> dict:
+    """
+    Calculate key performance indicators.
+    
+    Args:
+        df: Processed DataFrame
+        
+    Returns:
+        Dictionary of KPIs
+    """
+    kpis = {}
+    
+    # Revenue KPIs
+    if 'TotalSalesR' in df.columns:
+        kpis['total_revenue'] = df['TotalSalesR'].sum()
+        kpis['avg_revenue_per_transaction'] = df['TotalSalesR'].mean()
+    
+    # Production KPIs
+    if 'CharcoalproducedKgs' in df.columns:
+        kpis['total_charcoal_produced'] = df['CharcoalproducedKgs'].sum()
+        kpis['avg_charcoal_per_record'] = df['CharcoalproducedKgs'].mean()
+    
+    if 'CharcoalSaleskg' in df.columns:
+        kpis['total_charcoal_sold'] = df['CharcoalSaleskg'].sum()
+    
+    # Firewood KPIs
+    if 'WoodSaleskg' in df.columns:
+        kpis['total_firewood_sold'] = df['WoodSaleskg'].sum()
+    
+    if 'WoodSalesR' in df.columns:
+        kpis['total_firewood_revenue'] = df['WoodSalesR'].sum()
+    
+    # Land use KPIs
+    if 'Hectaresclearedha' in df.columns:
+        kpis['total_hectares_cleared'] = df['Hectaresclearedha'].sum()
+        kpis['avg_hectares_per_operation'] = df['Hectaresclearedha'].mean()
+    
+    # Kiln efficiency
+    if 'Kilnsburned' in df.columns:
+        kpis['total_kilns_burned'] = df['Kilnsburned'].sum()
+        
+        if 'CharcoalproducedKgs' in df.columns:
+            total_kilns = df['Kilnsburned'].sum()
+            if total_kilns > 0:
+                kpis['avg_charcoal_per_kiln'] = df['CharcoalproducedKgs'].sum() / total_kilns
+    
+    # Price KPIs
+    if 'CharcoalAvgPrice' in df.columns:
+        valid_prices = df[df['CharcoalAvgPrice'] > 0]['CharcoalAvgPrice']
+        if len(valid_prices) > 0:
+            kpis['avg_charcoal_price'] = valid_prices.mean()
+            kpis['median_charcoal_price'] = valid_prices.median()
+    
+    # Activity KPIs
+    if 'Noofnonactivitedaysinweek' in df.columns:
+        kpis['total_inactive_days'] = df['Noofnonactivitedaysinweek'].sum()
+        kpis['avg_inactive_days'] = df['Noofnonactivitedaysinweek'].mean()
+    
+    # Producer count
+    if 'Producer' in df.columns:
+        kpis['unique_producers'] = df['Producer'].nunique()
+    
+    # Province count
+    if 'Province' in df.columns:
+        kpis['unique_provinces'] = df['Province'].nunique()
+    
+    # Time range
+    if 'Datestart' in df.columns:
+        kpis['date_range_start'] = df['Datestart'].min()
+        kpis['date_range_end'] = df['Datestart'].max()
+        kpis['total_days'] = (df['Datestart'].max() - df['Datestart'].min()).days
+    
+    logger.info(f"Calculated {len(kpis)} KPIs")
+    
+    return kpis
+
+
+def calculate_aggregates(df: pd.DataFrame, group_by: str, agg_columns: list) -> pd.DataFrame:
+    """
+    Calculate aggregates grouped by a dimension.
+    
+    Args:
+        df: DataFrame to aggregate
+        group_by: Column to group by
+        agg_columns: Columns to aggregate
+        
+    Returns:
+        Aggregated DataFrame
+    """
+    if group_by not in df.columns:
+        logger.warning(f"Group by column '{group_by}' not found")
+        return pd.DataFrame()
+    
+    # Filter to only existing columns
+    existing_agg_cols = [col for col in agg_columns if col in df.columns]
+    
+    if not existing_agg_cols:
+        logger.warning(f"No aggregation columns found")
+        return pd.DataFrame()
+    
+    agg_df = df.groupby(group_by)[existing_agg_cols].sum().reset_index()
+    
+    return agg_df
+
+
+def calculate_time_series(df: pd.DataFrame, metric: str, freq: str = 'M') -> pd.DataFrame:
+    """
+    Calculate time series for a metric.
+    
+    Args:
+        df: DataFrame with date index
+        metric: Metric column name
+        freq: Frequency ('D', 'W', 'M', 'Q', 'Y')
+        
+    Returns:
+        Time series DataFrame
+    """
+    if 'Datestart' not in df.columns or metric not in df.columns:
+        logger.warning(f"Required columns not found for time series")
+        return pd.DataFrame()
+    
+    df_ts = df.set_index('Datestart')
+    ts = df_ts[metric].resample(freq).sum().reset_index()
+    
+    return ts
+
+
+def calculate_top_n(df: pd.DataFrame, group_col: str, value_col: str, n: int = 10) -> pd.DataFrame:
+    """
+    Calculate top N by a metric.
+    
+    Args:
+        df: DataFrame
+        group_col: Column to group by
+        value_col: Column to rank by
+        n: Number of top items
+        
+    Returns:
+        Top N DataFrame
+    """
+    if group_col not in df.columns or value_col not in df.columns:
+        logger.warning(f"Required columns not found for top N calculation")
+        return pd.DataFrame()
+    
+    top_n = df.groupby(group_col)[value_col].sum().nlargest(n).reset_index()
+    
+    return top_n
+
+
+def calculate_growth_rate(df: pd.DataFrame, metric: str, period: str = 'YearMonth') -> pd.DataFrame:
+    """
+    Calculate period-over-period growth rate.
+    
+    Args:
+        df: DataFrame
+        metric: Metric to calculate growth for
+        period: Period column
+        
+    Returns:
+        DataFrame with growth rates
+    """
+    if period not in df.columns or metric not in df.columns:
+        logger.warning(f"Required columns not found for growth rate")
+        return pd.DataFrame()
+    
+    growth_df = df.groupby(period)[metric].sum().reset_index()
+    growth_df['growth_rate'] = growth_df[metric].pct_change() * 100
+    growth_df['growth_rate'] = growth_df['growth_rate'].fillna(0)
+    
+    return growth_df
+
+
+def calculate_summary_stats(df: pd.DataFrame, metric: str) -> dict:
+    """
+    Calculate summary statistics for a metric.
+    
+    Args:
+        df: DataFrame
+        metric: Metric column
+        
+    Returns:
+        Dictionary of statistics
+    """
+    if metric not in df.columns:
+        return {}
+    
+    series = df[metric].dropna()
+    
+    if len(series) == 0:
+        return {}
+    
+    stats = {
+        'count': len(series),
+        'sum': series.sum(),
+        'mean': series.mean(),
+        'median': series.median(),
+        'std': series.std(),
+        'min': series.min(),
+        'max': series.max(),
+        'q25': series.quantile(0.25),
+        'q75': series.quantile(0.75)
+    }
+    
+    return stats
+15. utils/export.py
+python"""
+Export Module
+Handles data export to various formats
+"""
+
+import pandas as pd
+import logging
+from io import BytesIO, StringIO
+from datetime import datetime
+
+logger = logging.getLogger(__name__)
+
+
+def export_to_csv(df: pd.DataFrame, filename: str = None) -> str:
+    """
+    Export DataFrame to CSV string.
+    
+    Args:
+        df: DataFrame to export
+        filename: Optional filename (for logging)
+        
+    Returns:
+        CSV string
+    """
+    if filename is None:
+        filename = f"export_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+    
+    logger.info(f"Exporting {len(df)} rows to CSV: {filename}")
+    
+    csv_string = df.to_csv(index=False)
+    
+    return csv_string
+
+
+def export_to_excel(df: pd.DataFrame, filename: str = None) -> BytesIO:
+    """
+    Export DataFrame to Excel bytes.
+    
+    Args:
+        df: DataFrame to export
+        filename: Optional filename (for logging)
+        
+    Returns:
+        BytesIO object containing Excel file
+    """
+    if filename is None:
+        filename = f"export_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+    
+    logger.info(f"Exporting {len(df)} rows to Excel: {filename}")
+    
+    output = BytesIO()
+    
+    with pd.ExcelWriter(output, engine='openpyxl') as writer:
+        df.to_excel(writer, index=False, sheet_name='Data')
+    
+    output.seek(0)
+    
+    return output
+
+
+def prepare_export_dataframe(df: pd.DataFrame, columns: list = None) -> pd.DataFrame:
+    """
+    Prepare DataFrame for export.
+    
+    Args:
+        df: DataFrame to prepare
+        columns: Optional list of columns to include
+        
+    Returns:
+        Prepared DataFrame
+    """
+    export_df = df.copy()
+    
+    # Select specific columns if provided
+    if columns:
+        existing_cols = [col for col in columns if col in export_df.columns]
+        export_df = export_df[existing_cols]
+    
+    # Format dates
+    date_columns = export_df.select_dtypes(include=['datetime64']).columns
+    for col in date_columns:
+        export_df[col] = export_df[col].dt.strftime('%Y-%m-%d')
+    
+    # Round numeric columns
+    numeric_columns = export_df.select_dtypes(include=['float64', 'int64']).columns
+    for col in numeric_columns:
+        export_df[col] = export_df[col].round(2)
+    
+    return export_df
+
+
+def get_export_columns() -> list:
+    """
+    Get recommended columns for export.
+    
+    Returns:
+        List of column names
+    """
+    return [
+        'Datestart',
+        'Producer',
+        'Province',
+        'CharcoalproducedKgs',
+        'CharcoalSaleskg',
+        'CharcoalSalesR',
+        'WoodSaleskg',
+        'WoodSalesR',
+        'TotalSalesR',
+        'Hectaresclearedha',
+        'Kilnsburned',
+        'Comments'
+    ]
+
+    Components
+16. components/__init__.py
+python"""UI components for the Dash application."""
+
+from .layout import create_layout
+from .kpi_cards import create_kpi_cards
+from .filters import create_filters
+from .tables import create_data_table
+
+__all__ = [
+    'create_layout',
+    'create_kpi_cards',
+    'create_filters',
+    'create_data_table'
+]
+17. components/layout.py
+python"""
+Main Layout Module
+Defines the overall structure of the dashboard
+"""
+
+from dash import html, dcc
+import dash_bootstrap_components as dbc
+from .kpi_cards import create_kpi_cards
+from .filters import create_filters
+from .tables import create_data_table
+from .graphs.time_series import create_time_series_graph
+from .graphs.bar_charts import create_bar_chart
+from .graphs.pie_charts import create_pie_chart
+from config.settings import Settings
+
+
+def create_layout():
+    """Create the main dashboard layout."""
+    
+    layout = dbc.Container([
+        # Header
+        create_header(),
+        
+        html.Hr(),
+        
+        # Refresh interval component (for auto-refresh)
+        dcc.Interval(
+            id='interval-component',
+            interval=Settings.AUTO_REFRESH_INTERVAL,
+            n_intervals=0,
+            disabled=not Settings.AUTO_REFRESH_ENABLED
+        ),
+        
+        # Hidden div to store data
+        dcc.Store(id='data-store'),
+        dcc.Store(id='filtered-data-store'),
+        
+        # Filters section
+        dbc.Row([
+            dbc.Col([
+                create_filters()
+            ], width=12)
+        ], className='mb-4'),
+        
+        # KPI Cards
+        html.Div(id='kpi-cards-container'),
+        
+        html.Hr(),
+        
+        # Tabs for different views
+        dbc.Tabs([
+            dbc.Tab(label='Overview', tab_id='tab-overview'),
+            dbc.Tab(label='Sales Analysis', tab_id='tab-sales'),
+            dbc.Tab(label='Production Analysis', tab_id='tab-production'),
+            dbc.Tab(label='Land Use', tab_id='tab-land-use'),
+            dbc.Tab(label='Data Table', tab_id='tab-data')
+        ], id='tabs', active_tab='tab-overview'),
+        
+        html.Div(id='tab-content', className='mt-4'),
+        
+        # Loading overlay
+        dcc.Loading(
+            id='loading-overlay',
+            type='default',
+            children=html.Div(id='loading-output')
+        ),
+        
+        # Footer
+        create_footer()
+        
+    ], fluid=True, className='p-4')
+    
+    return layout
+
+
+def create_header():
+    """Create dashboard header."""
+    return dbc.Row([
+        dbc.Col([
+            html.H1('🔥 Charcoal & Agricultural Production Analytics', 
+                   className='text-primary mb-2'),
+            html.P('Comprehensive insights into production, sales, and land use across regions',
+                  className='text-muted')
+        ], width=8),
+        dbc.Col([
+            dbc.Button(
+                '🔄 Refresh Data',
+                id='refresh-button',
+                color='primary',
+                className='float-end mt-2'
+            )
+        ], width=4)
+    ])
+
+
+def create_footer():
+    """Create dashboard footer."""
+    return html.Footer([
+        html.Hr(),
+        dbc.Row([
+            dbc.Col([
+                html.P([
+                    '© 2025 Charcoal Analytics Dashboard | ',
+                    html.Small('Data updated automatically every 5 minutes')
+                ], className='text-muted text-center')
+            ])
+        ])
+    ], className='mt-5')
+
+
+def create_overview_tab():
+    """Create overview tab content."""
+    return dbc.Container([
+        dbc.Row([
+            dbc.Col([
+                dbc.Card([
+                    dbc.CardHeader('Revenue Over Time'),
+                    dbc.CardBody([
+                        dcc.Graph(id='overview-time-series')
+                    ])
+                ])
+            ], width=12)
+        ], className='mb-4'),
+        
+        dbc.Row([
+            dbc.Col([
+                dbc.Card([
+                    dbc.CardHeader('Revenue by Product Category'),
+                    dbc.CardBody([
+                        dcc.Graph(id='overview-revenue-breakdown')
+                    ])
+                ])
+            ], width=6),
+            
+            dbc.Col([
+                dbc.Card([
+                    dbc.CardHeader('Production Distribution'),
+                    dbc.CardBody([
+                        dcc.Graph(id='overview-production-pie')
+                    ])
+                ])
+            ], width=6)
+        ])
+    ], fluid=True)
+
+
+def create_sales_tab():
+    """Create sales analysis tab content."""
+    return dbc.Container([
+        dbc.Row([
+            dbc.Col([
+                dbc.Card([
+                    dbc.CardHeader('Sales Trend Analysis'),
+                    dbc.CardBody([
+                        dcc.Graph(id='sales-trend')
+                    ])
+                ])
+            ], width=12)
+        ], className='mb-4'),
+        
+        dbc.Row([
+            dbc.Col([
+                dbc.Card([
+                    dbc.CardHeader('Top Producers by Revenue'),
+                    dbc.CardBody([
+                        dcc.Graph(id='sales-top-producers')
+                    ])
+                ])
+            ], width=6),
+            
+            dbc.Col([
+                dbc.Card([
+                    dbc.CardHeader('Revenue by Province'),
+                    dbc.CardBody([
+                        dcc.Graph(id='sales-by-province')
+                    ])
+                ])
+            ], width=6)
+        ], className='mb-4'),
+        
+        dbc.Row([
+            dbc.Col([
+                dbc.Card([
+                    dbc.CardHeader('Price Trends'),
+                    dbc.CardBody([
+                        dcc.Graph(id='sales-price-trends')
+                    ])
+                ])
+            ], width=12)
+        ])
+    ], fluid=True)
+
+
+def create_production_tab():
+    """Create production analysis tab content."""
+    return dbc.Container([
+        dbc.Row([
+            dbc.Col([
+                dbc.Card([
+                    dbc.CardHeader('Production Volume Over Time'),
+                    dbc.CardBody([
+                        dcc.Graph(id='production-volume-time')
+                    ])
+                ])
+            ], width=12)
+        ], className='mb-4'),
+        
+        dbc.Row([
+            dbc.Col([
+                dbc.Card([
+                    dbc.CardHeader('Kiln Efficiency'),
+                    dbc.CardBody([
+                        dcc.Graph(id='production-kiln-efficiency')
+                    ])
+                ])
+            ], width=6),
+            
+            dbc.Col([
+                dbc.Card([
+                    dbc.CardHeader('Production by Type'),
+                    dbc.CardBody([
+                        dcc.Graph(id='production-by-type')
+                    ])
+                ])
+            ], width=6)
+        ], className='mb-4'),
+        
+        dbc.Row([
+            dbc.Col([
+                dbc.Card([
+                    dbc.CardHeader('Top Producers by Volume'),
+                    dbc.CardBody([
+                        dcc.Graph(id='production-top-producers')
+                    ])
+                ])
+            ], width=12)
+        ])
+    ], fluid=True)
+
+
+def create_land_use_tab():
+    """Create land use tab content."""
+    return dbc.Container([
+        dbc.Row([
+            dbc.Col([
+                dbc.Card([
+                    dbc.CardHeader('Hectares Cleared Over Time'),
+                    dbc.CardBody([
+                        dcc.Graph(id='land-hectares-time')
+                    ])
+                ])
+            ], width=12)
+        ], className='mb-4'),
+        
+        dbc.Row([
+            dbc.Col([
+                dbc.Card([
+                    dbc.CardHeader('Land Use by Province'),
+                    dbc.CardBody([
+                        dcc.Graph(id='land-by-province')
+                    ])
+                ])
+            ], width=6),
+            
+            dbc.Col([
+                dbc.Card([
+                    dbc.CardHeader('Production Efficiency (Charcoal per Hectare)'),
+                    dbc.CardBody([
+                        dcc.Graph(id='land-efficiency')
+                    ])
+                ])
+            ], width=6)
+        ])
+    ], fluid=True)
+
+
+def create_data_tab():
+    """Create data table tab content."""
+    return dbc.Container([
+        dbc.Row([
+            dbc.Col([
+                html.Div([
+                    dbc.Button(
+                        '📥 Export to CSV',
+                        id='export-csv-button',
+                        color='success',
+                        className='me-2'
+                    ),
+                    dcc.Download(id='download-csv')
+                ], className='mb-3')
+            ])
+        ]),
+        
+        dbc.Row([
+            dbc.Col([
+                html.Div(id='data-table-container')
+            ])
+        ])
+    ], fluid=True)
+18. components/kpi_cards.py
+python"""
+KPI Cards Component
+Creates visual cards for key performance indicators
+"""
+
+from dash import html
+import dash_bootstrap_components as dbc
+
+
+def create_kpi_cards():
+    """
+    Create placeholder for KPI cards.
+    Actual cards are populated by callback.
+    """
+    return html.Div(id='kpi-cards', className='mb-4')
+
+
+def create_kpi_card(title, value, icon='📊', delta=None, color='primary'):
+    """
+    Create a single KPI card.
+    
+    Args:
+        title: Card title
+        value: Main value to display
+        icon: Emoji or icon
+        delta: Optional change value
+        color: Bootstrap color
+        
+    Returns:
+        KPI card component
+    """
+    # Format large numbers
+    formatted_value = format_number(value)
+    
+    card_content = [
+        dbc.CardBody([
+            html.Div([
+                html.Span(icon, className='fs-1 me-2'),
+                html.Span(title, className='text-muted')
+            ], className='d-flex align-items-center mb-2'),
+            
+            html.H2(formatted_value, className=f'text-{color} mb-0'),
+            
+            # Delta indicator
+            html.Div([
+                create_delta_badge(delta) if delta is not None else html.Span()
+            ], className='mt-2')
+        ])
+    ]
+    
+    return dbc.Card(card_content, color=color, outline=True, className='h-100')
+
+
+def create_delta_badge(delta):
+    """Create a badge showing change."""
+    if delta > 0:
+        return dbc.Badge(
+            f'↑ +{delta:.1f}%',
+            color='success',
+            className='me-1'
+        )
+    elif delta < 0:
+        return dbc.Badge(
+            f'↓ {delta:.1f}%',
+            color='danger',
+            className='me-1'
+        )
+    else:
+        return dbc.Badge(
+            '→ 0%',
+            color='secondary',
+            className='me-1'
+        )
+
+
+def format_number(value):
+    """Format number for display."""
+    if value is None:
+        return 'N/A'
+    
+    try:
+        num = float(value)
+        
+        if num >= 1_000_000:
+            return f'{num/1_000_000:.2f}M'
+        elif num >= 1_000:
+            return f'{num/1_000:.1f}K'
+        else:
+            return f'{num:.2f}'
+    except (ValueError, TypeError):
+        return str(value)
+
+
+def create_kpi_cards_grid(kpis):
+    """
+    Create a grid of KPI cards.
+    
+    Args:
+        kpis: Dictionary of KPI values
+        
+    Returns:
+        Grid layout of KPI cards
+    """
+    cards = [
+        dbc.Col([
+            create_kpi_card(
+                'Total Revenue',
+                kpis.get('total_revenue', 0),
+                icon='💰',
+                color='success'
+            )
+        ], width=12, lg=3),
+        
+        dbc.Col([
+            create_kpi_card(
+                'Charcoal Produced',
+                kpis.get('total_charcoal_produced', 0),
+                icon='🔥',
+                color='primary'
+            )
+        ], width=12, lg=3),
+        
+        dbc.Col([
+            create_kpi_card(
+                'Hectares Cleared',
+                kpis.get('total_hectares_cleared', 0),
+                icon='🌳',
+                color='info'
+            )
+        ], width=12, lg=3),
+        
+        dbc.Col([
+            create_kpi_card(
+                'Active Producers',
+                kpis.get('unique_producers', 0),
+                icon='👥',
+                color='warning'
+            )
+        ], width=12, lg=3)
+    ]
+    
+    return dbc.Row(cards, className='g-3')
+19. components/filters.py
+python"""
+Filters Component
+Creates filter controls for data exploration
+"""
+
+from dash import html, dcc
+import dash_bootstrap_components as dbc
+from datetime import datetime, timedelta
+
+
+def create_filters():
+    """Create the filter panel."""
+    
+    return dbc.Card([
+        dbc.CardHeader([
+            html.H5('🔍 Filters', className='mb-0')
+        ]),
+        dbc.CardBody([
+            dbc.Row([
+                # Date Range Filter
+                dbc.Col([
+                    html.Label('Date Range', className='fw-bold'),
+                    dcc.DatePickerRange(
+                        id='date-range-filter',
+                        start_date=(datetime.now() - timedelta(days=365)).date(),
+                        end_date=datetime.now().date(),
+                        display_format='YYYY-MM-DD',
+                        className='w-100'
+                    )
+                ], width=12, lg=3),
+                
+                # Province Filter
+                dbc.Col([
+                    html.Label('Province', className='fw-bold'),
+                    dcc.Dropdown(
+                        id='province-filter',
+                        multi=True,
+                        placeholder='All Provinces'
+                    )
+                ], width=12, lg=3),
+                
+                # Producer Filter
+                dbc.Col([
+                    html.Label('Producer', className='fw-bold'),
+                    dcc.Dropdown(
+                        id='producer-filter',
+                        multi=True,
+                        placeholder='All Producers'
+                    )
+                ], width=12, lg=3),
+                
+                # Product Type Filter
+                dbc.Col([
+                    html.Label('Product Type', className='fw-bold'),
+                    dcc.Dropdown(
+                        id='product-type-filter',
+                        options=[
+                            {'label': 'All Products', 'value': 'all'},
+                            {'label': 'Charcoal', 'value': 'Charcoal'},
+                            {'label': 'Firewood', 'value': 'Firewood'},
+                            {'label': 'Animal Feed', 'value': 'Animal Feed'},
+                            {'label': 'Potatoes', 'value': 'Potatoes'},
+                            {'label': 'Biochar', 'value': 'Biochar'}
+                        ],
+                        value='all',
+                        clearable=False
+                    )
+                ], width=12, lg=3)
+            ], className='g-3 mb-3'),
+            
+            dbc.Row([
+                # Search Box
+                dbc.Col([
+                    html.Label('Search', className='fw-bold'),
+                    dbc.Input(
+                        id='search-filter',
+                        type='text',
+                        placeholder='Search producers, clients, comments...'
+                    )
+                ], width=12, lg=6),
+                
+                # Reset Button
+                dbc.Col([
+                    html.Label('\u00A0', className='fw-bold d-block'),
+                    dbc.Button(
+                        'Reset Filters',
+                        id='reset-filters-button',
+                        color='secondary',
+                        outline=True,
+                        className='w-100'
+                    )
+                ], width=12, lg=3),
+                
+                # Apply Button
+                dbc.Col([
+                    html.Label('\u00A0', className='fw-bold d-block'),
+                    dbc.Button(
+                        'Apply Filters',
+                        id='apply-filters-button',
+                        color='primary',
+                        className='w-100'
+                    )
+                ], width=12, lg=3)
+            ], className='g-3')
+        ])
+    ], className='shadow-sm')
+
+
+def create_advanced_filters():
+    """Create additional advanced filter options."""
+    
+    return dbc.Collapse([
+        dbc.Card([
+            dbc.CardBody([
+                dbc.Row([
+                    dbc.Col([
+                        html.Label('Minimum Revenue', className='fw-bold'),
+                        dbc.Input(
+                            id='min-revenue-filter',
+                            type='number',
+                            placeholder='0'
+                        )
+                    ], width=6),
+                    
+                    dbc.Col([
+                        html.Label('Maximum Revenue', className='fw-bold'),
+                        dbc.Input(
+                            id='max-revenue-filter',
+                            type='number',
+                            placeholder='No limit'
+                        )
+                    ], width=6)
+                ], className='mb-3'),
+                
+                dbc.Row([
+                    dbc.Col([
+                        html.Label('Minimum Production (kg)', className='fw-bold'),
+                        dbc.Input(
+                            id='min-production-filter',
+                            type='number',
+                            placeholder='0'
+                        )
+                    ], width=6),
+                    
+                    dbc.Col([
+                        html.Label('Maximum Production (kg)', className='fw-bold'),
+                        dbc.Input(
+                            id='max-production-filter',
+                            type='number',
+                            placeholder='No limit'
+                        )
+                    ], width=6)
+                ])
+            ])
+        ])
+    ], id='advanced-filters-collapse', is_open=False)
+20. components/tables.py
+python"""
+Data Table Component
+Creates interactive data tables
+"""
+
+from dash import html, dash_table
+import dash_bootstrap_components as dbc
+
+
+def create_data_table():
+    """Create the main data table."""
+    
+    return dash_table.DataTable(
+        id='main-data-table',
+        columns=[],
+        data=[],
+        page_size=50,
+        page_action='native',
+        sort_action='native',
+        sort_mode='multi',
+        filter_action='native',
+        
+        style_table={
+            'overflowX': 'auto'
+        },
+        
+        style_cell={
+            'textAlign': 'left',
+            'padding': '10px',
+            'fontFamily': 'Arial, sans-serif',
+            'fontSize': '14px'
+        },
+        
+        style_header={
+            'backgroundColor': '#f8f9fa',
+            'fontWeight': 'bold',
+            'borderBottom': '2px solid #dee2e6'
+        },
+        
+        style_data_conditional=[
+            {
+                'if': {'row_index': 'odd'},
+                'backgroundColor': '#f8f9fa'
+            }
+        ],
+        
+        export_format='csv',
+        export_headers='display'
+    )
+
+
+def format_table_columns(df):
+    """
+    Format DataFrame columns for DataTable display.
+    
+    Args:
+        df: DataFrame
+        
+    Returns:
+        List of column definitions
+    """
+    columns = []
+    
+    for col in df.columns:
+        col_def = {
+            'name': format_column_name(col),
+            'id': col
+        }
+        
+        # Format numeric columns
+        if df[col].dtype in ['float64', 'int64']:
+            col_def['type'] = 'numeric'
+            col_def['format'] = {'specifier': ',.2f'}
+        
+        columns.append(col_def)
+    
+    return columns
+
+
+def format_column_name(col_name):
+    """
+    Format column name for display.
+    
+    Args:
+        col_name: Original column name
+        
+    Returns:
+        Formatted column name
+    """
+    # Replace underscores with spaces
+    formatted = col_name.replace('_', ' ')
+    
+    # Capitalize each word
+    formatted = ' '.join(word.capitalize() for word in formatted.split())
+    
+    # Special cases
+    replacements = {
+        'Kg': 'kg',
+        'Kgs': 'kg',
+        'R': '(R)',
+        'Ha': 'ha'
+    }
+    
+    for old, new in replacements.items():
+        formatted = formatted.replace(old, new)
+    
+    return formatted
+
+
+def create_summary_table(data, title='Summary'):
+    """
+    Create a summary statistics table.
+    
+    Args:
+        data: List of dictionaries with summary data
+        title: Table title
+        
+    Returns:
+        Table component
+    """
+    return dbc.Card([
+        dbc.CardHeader(html.H5(title, className='mb-0')),
+        dbc.CardBody([
+            dbc.Table.from_dataframe(
+                data,
+                striped=True,
+                bordered=True,
+                hover=True,
+                responsive=True,
+                className='mb-0'
+            )
+        ])
+    ])
+
+Graph Components
+21. components/graphs/__init__.py
+python"""Graph components for visualizations."""
+
+from .time_series import create_time_series_graph
+from .bar_charts import create_bar_chart
+from .pie_charts import create_pie_chart
+
+__all__ = [
+    'create_time_series_graph',
+    'create_bar_chart',
+    'create_pie_chart'
+]
+22. components/graphs/time_series.py
+python"""
+Time Series Graph Component
+Creates time series visualizations
+"""
+
+import plotly.graph_objects as go
+import plotly.express as px
+import pandas as pd
+
+
+def create_time_series_graph(df, x_col, y_col, title='Time Series', color_col=None):
+    """
+    Create a time series line chart.
+    
+    Args:
+        df: DataFrame with time series data
+        x_col: X-axis column (date)
+        y_col: Y-axis column (metric)
+        title: Chart title
+        color_col: Optional column for color grouping
+        
+    Returns:
+        Plotly figure
+    """
+    if df.empty or x_col not in df.columns or y_col not in df.columns:
+        return create_empty_figure('No data available')
+    
+    if color_col and color_col in df.columns:
+        fig = px.line(
+            df,
+            x=x_col,
+            y=y_col,
+            color=color_col,
+            title=title,
+            markers=True
+        )
+    else:
+        fig = px.line(
+            df,
+            x=x_col,
+            y=y_col,
+            title=title,
+            markers=True
+        )
+    
+    fig.update_layout(
+        hovermode='x unified',
+        xaxis_title=format_axis_label(x_col),
+        yaxis_title=format_axis_label(y_col),
+        template='plotly_white',
+        height=400
+    )
+    
+    fig.update_traces(line=dict(width=2))
+    
+    return fig
+
+
+def create_multi_series_graph(df, x_col, y_cols, title='Multi-Series'):
+    """
+    Create a time series chart with multiple y-axis series.
+    
+    Args:
+        df: DataFrame
+        x_col: X-axis column
+        y_cols: List of y-axis columns
+        title: Chart title
+        
+    Returns:
+        Plotly figure
+    """
+    fig = go.Figure()
+    
+    for y_col in y_cols:
+        if y_col in df.columns:
+            fig.add_trace(go.Scatter(
+                x=df[x_col],
+                y=df[y_col],
+                name=format_axis_label(y_col),
+                mode='lines+markers'
+            ))
+    
+    fig.update_layout(
+        title=title,
+        xaxis_title=format_axis_label(x_col),
+        yaxis_title='Value',
+        hovermode='x unified',
+        template='plotly_white',
+        height=400
+    )
+    
+    return fig
+
+
+def create_area_chart(df, x_col, y_col, title='Area Chart', color_col=None):
+    """Create a time series area chart."""
+    if df.empty:
+        return create_empty_figure('No data available')
+    
+    fig = px.area(
+        df,
+        x=x_col,
+        y=y_col,
+        color=color_col,
+        title=title
+    )
+    
+    fig.update_layout(
+        hovermode='x unified',
+        xaxis_title=format_axis_label(x_col),
+        yaxis_title=format_axis_label(y_col),
+        template='plotly_white',
+        height=400
+    )
+    
+    return fig
+
+
+def format_axis_label(col_name):
+    """Format column name for axis label."""
+    formatted = col_name.replace('_', ' ').title()
+    return formatted
+
+
+def create_empty_figure(message='No data available'):
+    """Create an empty figure with a message."""
+    fig = go.Figure()
+    
+    fig.add_annotation(
+        text=message,
+        xref='paper',
+        yref='paper',
+        x=0.5,
+        y=0.5,
+        showarrow=False,
+        font=dict(size=20, color='gray')
+    )
+    
+    fig.update_layout(
+        xaxis=dict(visible=False),
+        yaxis=dict(visible=False),
+        template='plotly_white',
+        height=400
+    )
+    
+    return fig
+23. components/graphs/bar_charts.py
+python"""
+Bar Chart Component
+Creates bar chart visualizations
+"""
+
+import plotly.express as px
+import plotly.graph_objects as go
+import pandas as pd
+
+
+def create_bar_chart(df, x_col, y_col, title='Bar Chart', orientation='v', color_col=None):
+    """
+    Create a bar chart.
+    
+    Args:
+        df: DataFrame
+        x_col: X-axis column
+        y_col: Y-axis column
+        title: Chart title
+        orientation: 'v' for vertical, 'h' for horizontal
+        color_col: Optional column for color grouping
+        
+    Returns:
+        Plotly figure
+    """
+    if df.empty or x_col not in df.columns or y_col not in df.columns:
+        return create_empty_figure('No data available')
+    
+    fig = px.bar(
+        df,
+        x=x_col,
+        y=y_col,
+        color=color_col,
+        title=title,
+        orientation=orientation,
+        text=y_col
+    )
+    
+    fig.update_traces(texttemplate='%{text:.2s}', textposition='outside')
+    
+    fig.update_layout(
+        xaxis_title=format_label(x_col),
+        yaxis_title=format_label(y_col),
+        template='plotly_white',
+        height=400,
+        showlegend=True if color_col else False
+    )
+    
+    return fig
+
+
+def create_stacked_bar_chart(df, x_col, y_cols, title='Stacked Bar Chart'):
+    """
+    Create a stacked bar chart.
+    
+    Args:
+        df: DataFrame
+        x_col: X-axis column
+        y_cols: List of Y-axis columns to stack
+        title: Chart title
+        
+    Returns:
+        Plotly figure
+    """
+    if df.empty:
+        return create_empty_figure('No data available')
+    
+    fig = go.Figure()
+    
+    for y_col in y_cols:
+        if y_col in df.columns:
+            fig.add_trace(go.Bar(
+                x=df[x_col],
+                y=df[y_col],
+                name=format_label(y_col)
+            ))
+    
+    fig.update_layout(
+        title=title,
+        xaxis_title=format_label(x_col),
+        yaxis_title='Value',
+        barmode='stack',
+        template='plotly_white',
+        height=400
+    )
+    
+    return fig
+
+
+def create_grouped_bar_chart(df, x_col, y_cols, title='Grouped Bar Chart'):
+    """
+    Create a grouped bar chart.
+    
+    Args:
+        df: DataFrame
+        x_col: X-axis column
+        y_cols: List of Y-axis columns to group
+        title: Chart title
+        
+    Returns:
+        Plotly figure
+    """
+    if df.empty:
+        return create_empty_figure('No data available')
+    
+    fig = go.Figure()
+    
+    for y_col in y_cols:
+        if y_col in df.columns:
+            fig.add_trace(go.Bar(
+                x=df[x_col],
+                y=df[y_col],
+                name=format_label(y_col)
+            ))
+    
+    fig.update_layout(
+        title=title,
+        xaxis_title=format_label(x_col),
+        yaxis_title='Value',
+        barmode='group',
+        template='plotly_white',
+        height=400
+    )
+    
+    return fig
+
+
+def create_horizontal_bar_chart(df, x_col, y_col, title='Horizontal Bar Chart', top_n=10):
+    """
+    Create a horizontal bar chart (useful for rankings).
+    
+    Args:
+        df: DataFrame
+        x_col: Value column
+        y_col: Category column
+        title: Chart title
+        top_n: Show only top N items
+        
+    Returns:
+        Plotly figure
+    """
+    if df.empty:
+        return create_empty_figure('No data available')
+    
+    # Sort and get top N
+    df_sorted = df.nlargest(top_n, x_col)
+    
+    fig = px.bar(
+        df_sorted,
+        x=x_col,
+        y=y_col,
+        orientation='h',
+        title=title,
+        text=x_col
+    )
+    
+    fig.update_traces(texttemplate='%{text:.2s}', textposition='outside')
+    
+    fig.update_layout(
+        xaxis_title=format_label(x_col),
+        yaxis_title=format_label(y_col),
+        template='plotly_white',
+        height=max(400, top_n * 30),  # Dynamic height based on number of bars
+        yaxis={'categoryorder': 'total ascending'}
+    )
+    
+    return fig
+
+
+def format_label(text):
+    """Format text for labels."""
+    return text.replace('_', ' ').title()
+
+
+def create_empty_figure(message='No data available'):
+    """Create an empty figure with a message."""
+    fig = go.Figure()
+    
+    fig.add_annotation(
+        text=message,
+        xref='paper',
+        yref='paper',
+        x=0.5,
+        y=0.5,
+        showarrow=False,
+        font=dict(size=20, color='gray')
+    )
+    
+    fig.update_layout(
+        xaxis=dict(visible=False),
+        yaxis=dict(visible=False),
+        template='plotly_white',
+        height=400
+    )
+    
+    return fig
+24. components/graphs/pie_charts.py
+python"""
+Pie Chart Component
+Creates pie and donut chart visualizations
+"""
+
+import plotly.express as px
+import plotly.graph_objects as go
+
+
+def create_pie_chart(df, values_col, names_col, title='Pie Chart', hole=0):
+    """
+    Create a pie or donut chart.
+    
+    Args:
+        df: DataFrame
+        values_col: Column with values
+        names_col: Column with category names
+        title: Chart title
+        hole: Size of center hole (0 for pie, 0.4 for donut)
+        
+    Returns:
+        Plotly figure
+    """
+    if df.empty or values_col not in df.columns or names_col not in df.columns:
+        return create_empty_figure('No data available')
+    
+    # Remove zero or negative values
+    df_filtered = df[df[values_col] > 0].copy()
+    
+    if df_filtered.empty:
+        return create_empty_figure('No positive values to display')
+    
+    fig = px.pie(
+        df_filtered,
+        values=values_col,
+        names=names_col,
+        title=title,
+        hole=hole
+    )
+    
+    fig.update_traces(
+        textposition='inside',
+        textinfo='percent+label'
+    )
+    
+    fig.update_layout(
+        template='plotly_white',
+        height=400,
+        showlegend=True
+    )
+    
+    return fig
+
+
+def create_donut_chart(df, values_col, names_col, title='Donut Chart'):
+    """Create a donut chart (pie chart with hole)."""
+    return create_pie_chart(df, values_col, names_col, title, hole=0.4)
+
+
+def create_sunburst_chart(df, path_cols, values_col, title='Sunburst Chart'):
+    """
+    Create a hierarchical sunburst chart.
+    
+    Args:
+        df: DataFrame
+        path_cols: List of columns defining hierarchy (outer to inner)
+        values_col: Column with values
+        title: Chart title
+        
+    Returns:
+        Plotly figure
+    """
+    if df.empty:
+        return create_empty_figure('No data available')
+    
+    fig = px.sunburst(
+        df,
+        path=path_cols,
+        values=values_col,
+        title=title
+    )
+    
+    fig.update_layout(
+        template='plotly_white',
+        height=500
+    )
+    
+    return fig
+
+
+def create_empty_figure(message='No data available'):
+    """Create an empty figure with a message."""
+    fig = go.Figure()
+    
+    fig.add_annotation(
+        text=message,
+        xref='paper',
+        yref='paper',
+        x=0.5,
+        y=0.5,
+        showarrow=False,
+        font=dict(size=20, color='gray')
+    )
+    
+    fig.update_layout(
+        xaxis=dict(visible=False),
+        yaxis=dict(visible=False),
+        template='plotly_white',
+        height=400
+    )
+    
+    return fig
